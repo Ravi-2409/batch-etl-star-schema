@@ -1,0 +1,29 @@
+# Pipeline configuration. Relative paths are resolved from the repo root.
+# Any value can be overridden with environment variables (see .env.example).
+
+warehouse_path: data/warehouse.duckdb
+
+source:
+  type: csv                 # csv (default, no infrastructure) | postgres (docker compose)
+  csv_dir: data/source
+  # Only used when type = postgres. Placeholder credentials for the local container.
+  postgres_dsn: "host=localhost port=5432 dbname=retail user=retail password=changeme"
+
+# First business date of the simulation; `rebuild` replays from here.
+start_date: 2026-01-01
+
+# Re-read this many minutes before the watermark on every run, to catch rows that
+# committed late with an older updated_at. Safe because every load step is idempotent.
+lookback_minutes: 60
+
+# Circuit breaker: fail the run if more than this share of a table's rows is rejected.
+max_reject_ratio: 0.05
+
+dim_date:
+  start: 2025-01-01
+  end: 2027-12-31
+
+generator:
+  days: 14
+  seed: 42
+  orders_per_day: 100

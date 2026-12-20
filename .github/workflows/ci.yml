@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check src tests scripts
+      - name: Unit and integration tests
+        run: python -m pytest -q
+      - name: End-to-end smoke run
+        run: |
+          export PYTHONPATH=src
+          python -m retail_dw generate --days 5
+          python -m retail_dw backfill --start 2026-01-01 --end 2026-01-05
+          python -m retail_dw rerun-check --date 2026-01-05
+          python -m retail_dw check

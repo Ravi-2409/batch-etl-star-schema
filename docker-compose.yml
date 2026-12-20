@@ -1,0 +1,37 @@
+# Optional local infrastructure. The default path (CSV source + DuckDB) needs none of it.
+#   docker compose run --rm etl            -> generate + backfill inside a container
+#   docker compose up -d postgres          -> Postgres as the OLTP source (see Makefile)
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-retail}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: ${POSTGRES_DB:-retail}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-retail}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  etl:
+    build: .
+    volumes:
+      - retail_data:/app/data   # named volume: writable by the non-root image user
+    environment:
+      RETAIL_DW_SOURCE_TYPE: csv
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        python -m retail_dw generate &&
+        python -m retail_dw backfill --start 2026-01-01 --end 2026-01-14 &&
+        python -m retail_dw rerun-check --date 2026-01-14 &&
+        python -m retail_dw status
+
+volumes:
+  pgdata:
+  retail_data:
