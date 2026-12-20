@@ -1,3 +1,5 @@
+![01-batch-etl-star-schema](docs/cover.png)
+
 # Batch ETL and Dimensional Modeling: Retail Sales Warehouse
 
 > **Printable guide:** this README, every learning doc and the interview prep are also bundled as one PDF in [docs/GUIDE.pdf](docs/GUIDE.pdf).
